@@ -1,0 +1,821 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GO4 (Let's Go 4) 夢幻闖關地圖</title>
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+  <style>
+    :root {
+      --bg-top: #ffeef6;
+      --bg-mid: #f5f0ff;
+      --bg-bot: #eef9ff;
+      --card: #ffffff;
+      --pink: #ff6fa5;
+      --pink-dark: #e84c88;
+      --purple: #9b6bff;
+      --mint: #2ec4b6;
+      --gold: #ffb703;
+      --success: #22c55e;
+      --success-bg: #dcfce7;
+      --danger: #f43f5e;
+      --danger-bg: #ffe4e6;
+      --warning: #f59e0b;
+      --warning-bg: #fef3c7;
+      --text: #3b2d4a;
+      --muted: #7c6f8c;
+      --border: #f3d9e7;
+      --radius: 22px;
+      --shadow: 0 10px 28px rgba(180, 95, 145, 0.14);
+      --review-en-size: 1.35rem;
+      --review-zh-size: 1.25rem;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: "Quicksand", "Nunito", "Noto Sans TC", "PingFang TC", sans-serif;
+      background:
+        radial-gradient(circle at 12% 10%, #ffd6e8 0%, transparent 32%),
+        radial-gradient(circle at 88% 18%, #e0d4ff 0%, transparent 34%),
+        radial-gradient(circle at 50% 85%, #d6f5ff 0%, transparent 40%),
+        linear-gradient(180deg, var(--bg-top) 0%, var(--bg-mid) 50%, var(--bg-bot) 100%);
+      color: var(--text);
+      min-height: 100vh;
+    }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(10px);
+      border-bottom: 2px solid var(--border);
+      padding: 12px 16px;
+    }
+    .header-inner {
+      max-width: 980px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 800;
+      font-size: 1.18rem;
+      color: var(--pink-dark);
+      cursor: pointer;
+    }
+    .brand-icon {
+      background: linear-gradient(135deg, var(--pink), var(--purple));
+      color: #fff;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.9rem;
+      box-shadow: 0 4px 12px rgba(255, 111, 165, 0.3);
+    }
+    button {
+      font-family: inherit;
+      cursor: pointer;
+      border: none;
+      border-radius: 999px;
+      padding: 10px 18px;
+      font-size: 0.98rem;
+      font-weight: 800;
+      min-height: 44px;
+      transition: transform 0.14s ease, box-shadow 0.14s ease, background-color 0.15s ease;
+    }
+    button:active { transform: scale(0.96); }
+    .btn-pink {
+      background: linear-gradient(135deg, var(--pink), #ff8fb8);
+      color: #fff;
+      box-shadow: 0 6px 16px rgba(255, 111, 165, 0.32);
+    }
+    .btn-pink:hover { filter: brightness(1.04); transform: translateY(-1px); }
+    .btn-purple {
+      background: linear-gradient(135deg, var(--purple), #b388ff);
+      color: #fff;
+      box-shadow: 0 6px 16px rgba(155, 107, 255, 0.28);
+    }
+    .btn-mint {
+      background: linear-gradient(135deg, var(--mint), #5ce1d6);
+      color: #fff;
+      box-shadow: 0 6px 16px rgba(46, 196, 182, 0.28);
+    }
+    .btn-soft {
+      background: #fff;
+      color: var(--text);
+      border: 2px solid var(--border);
+    }
+    .btn-soft:hover { background: #fff7fb; border-color: var(--pink); }
+    .btn-sm { padding: 7px 14px; font-size: 0.9rem; min-height: 38px; }
+    .container { max-width: 980px; margin: 0 auto; padding: 20px 16px 70px; }
+    .card {
+      background: var(--card);
+      border-radius: var(--radius);
+      padding: 22px;
+      box-shadow: var(--shadow);
+      border: 2px solid var(--border);
+      margin-bottom: 20px;
+    }
+    .map-hero {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+      background: linear-gradient(135deg, #fff5fa 0%, #f6f0ff 100%);
+    }
+    .map-hero h1 { margin: 0 0 6px; font-size: 1.52rem; color: var(--text); }
+    .map-hero p { margin: 0; color: var(--muted); font-weight: 600; }
+    .star-badge {
+      background: #fff;
+      border: 2px solid #ffe082;
+      color: #b45309;
+      padding: 10px 16px;
+      border-radius: 999px;
+      font-weight: 800;
+      font-size: 1rem;
+      box-shadow: 0 4px 12px rgba(255, 183, 3, 0.18);
+    }
+    .road-map-wrapper {
+      position: relative;
+      background: linear-gradient(180deg, #e8f8ee 0%, #f4f9ff 35%, #fff3f8 70%, #f6efff 100%);
+      border: 3px solid #f7cde0;
+      border-radius: 30px;
+      padding: 28px 16px 40px;
+      overflow: hidden;
+      box-shadow: var(--shadow);
+    }
+    .road-svg {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 1;
+    }
+    .road-nodes-list {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      flex-direction: column;
+      gap: 22px;
+      max-width: 720px;
+      margin: 0 auto;
+    }
+    .road-row { display: flex; align-items: center; width: 100%; position: relative; }
+    .road-row.pos-left { justify-content: flex-start; padding-left: 4%; }
+    .road-row.pos-center { justify-content: center; }
+    .road-row.pos-right { justify-content: flex-end; padding-right: 4%; }
+    .road-station {
+      width: 270px;
+      max-width: 82%;
+      background: #fff;
+      border: 3.5px solid #ff9ec4;
+      border-radius: 26px;
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      cursor: pointer;
+      box-shadow: 0 10px 22px rgba(232, 76, 136, 0.16);
+      transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+      position: relative;
+    }
+    .road-station:hover {
+      transform: scale(1.04) translateY(-2px);
+      border-color: var(--pink-dark);
+      box-shadow: 0 14px 28px rgba(232, 76, 136, 0.25);
+    }
+    .road-station.cleared {
+      border-color: #34d399;
+      background: linear-gradient(135deg, #ffffff 0%, #ecfdf5 100%);
+    }
+    .road-station.next-target {
+      border-color: var(--gold);
+      box-shadow: 0 0 0 5px rgba(255, 183, 3, 0.25), 0 12px 24px rgba(232, 76, 136, 0.2);
+    }
+    .station-circle {
+      width: 52px;
+      height: 52px;
+      min-width: 52px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--pink), var(--purple));
+      color: #fff;
+      font-weight: 900;
+      font-size: 1.05rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      line-height: 1.1;
+      box-shadow: 0 4px 10px rgba(155, 107, 255, 0.3);
+    }
+    .road-station.cleared .station-circle {
+      background: linear-gradient(135deg, #22c55e, #10b981);
+    }
+    .station-info { flex: 1; min-width: 0; }
+    .station-title {
+      font-weight: 800;
+      font-size: 0.96rem;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .station-meta { font-size: 0.82rem; color: var(--muted); font-weight: 700; margin-top: 2px; }
+    .avatar-pin {
+      position: absolute;
+      top: -16px;
+      right: 14px;
+      background: var(--gold);
+      color: #fff;
+      font-size: 0.78rem;
+      font-weight: 800;
+      padding: 2px 10px;
+      border-radius: 999px;
+      box-shadow: 0 4px 10px rgba(245, 158, 11, 0.35);
+      animation: bounce 1.4s infinite;
+    }
+    @keyframes bounce {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-4px); }
+    }
+    .scenery-deco { position: absolute; font-size: 1.7rem; pointer-events: none; opacity: 0.85; }
+    .stage-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .step-pill {
+      display: inline-block;
+      background: #fff0f6;
+      color: var(--pink-dark);
+      border: 1.5px solid #ffc2dc;
+      font-weight: 800;
+      font-size: 0.86rem;
+      padding: 4px 14px;
+      border-radius: 999px;
+      margin-bottom: 6px;
+    }
+    .font-control-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      background: #fff7fb;
+      border: 2px solid #f5d8e8;
+      border-radius: 18px;
+      padding: 12px 16px;
+      margin-bottom: 18px;
+    }
+    .font-size-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .font-size-label {
+      font-size: 0.9rem;
+      font-weight: 800;
+      color: var(--text);
+    }
+    .review-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+      gap: 16px;
+      margin-bottom: 22px;
+    }
+    .vocab-card {
+      background: #fff;
+      border: 2px solid #f5d8e8;
+      border-radius: 22px;
+      padding: 20px 16px;
+      min-height: 165px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      gap: 10px;
+      box-shadow: 0 6px 16px rgba(155, 107, 255, 0.06);
+    }
+    .vocab-center-block {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      width: 100%;
+    }
+    .vocab-en {
+      font-size: var(--review-en-size);
+      font-weight: 800;
+      color: var(--pink-dark);
+      word-break: break-word;
+      line-height: 1.25;
+    }
+    .vocab-zh {
+      font-size: var(--review-zh-size);
+      font-weight: 800;
+      color: var(--text);
+      line-height: 1.3;
+    }
+    .progress-track {
+      width: 100%;
+      height: 12px;
+      background: #fce7f3;
+      border-radius: 999px;
+      overflow: hidden;
+      margin: 12px 0 18px;
+    }
+    .progress-bar {
+      height: 100%;
+      background: linear-gradient(90deg, var(--pink), var(--purple));
+      transition: width 0.25s ease;
+    }
+    .quiz-center { text-align: center; }
+    .zh-prompt-box {
+      background: linear-gradient(135deg, #fff7fb 0%, #f6f1ff 100%);
+      border: 2px dashed #f3b8d6;
+      border-radius: 22px;
+      padding: 18px 16px;
+      margin: 10px 0 16px;
+    }
+    .zh-prompt { font-size: 1.9rem; font-weight: 800; color: var(--text); margin: 4px 0 10px; }
+    .mode-switch {
+      display: inline-flex;
+      background: #fdf2f8;
+      border: 2px solid #f7cde0;
+      border-radius: 999px;
+      padding: 4px;
+      gap: 4px;
+      margin-bottom: 14px;
+    }
+    .mode-tab {
+      padding: 8px 16px;
+      min-height: 38px;
+      border-radius: 999px;
+      font-size: 0.92rem;
+      font-weight: 800;
+      background: transparent;
+      color: var(--muted);
+    }
+    .mode-tab.active {
+      background: linear-gradient(135deg, var(--pink), var(--purple));
+      color: #fff;
+      box-shadow: 0 4px 10px rgba(255, 111, 165, 0.25);
+    }
+    .letter-slots { display: flex; flex-wrap: wrap; justify-content: center; gap: 7px; margin: 12px 0 16px; }
+    .slot {
+      width: 36px;
+      height: 44px;
+      border-radius: 12px;
+      border: 2.5px solid #e6c6da;
+      background: #fff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.3rem;
+      font-weight: 800;
+      color: var(--pink-dark);
+      transition: all 0.14s ease;
+    }
+    .slot.filled { border-color: var(--pink); background: #fff0f6; transform: translateY(-2px); }
+    .slot.space-slot { width: 18px; border-color: transparent; background: transparent; }
+    .slot.symbol-slot { background: #faf5ff; border-color: #d8b4fe; color: var(--purple); }
+    .type-input {
+      width: 100%;
+      max-width: 420px;
+      padding: 13px 18px;
+      font-size: 1.2rem;
+      font-weight: 800;
+      text-align: center;
+      border-radius: 999px;
+      border: 2.5px solid #e5b8d1;
+      outline: none;
+      color: var(--text);
+      background: #fff;
+      letter-spacing: 1px;
+    }
+    .type-input:focus { border-color: var(--pink); box-shadow: 0 0 0 4px rgba(255, 111, 165, 0.16); }
+    .keypad { max-width: 560px; margin: 14px auto 0; display: flex; flex-direction: column; gap: 7px; user-select: none; }
+    .key-row { display: flex; justify-content: center; gap: 6px; }
+    .key-btn {
+      flex: 1;
+      max-width: 48px;
+      min-width: 28px;
+      height: 44px;
+      min-height: 44px;
+      padding: 0;
+      border-radius: 12px;
+      background: #fff8fc;
+      border: 2px solid #f0cde0;
+      color: var(--text);
+      font-size: 1rem;
+      font-weight: 800;
+      box-shadow: 0 3px 0 #ebd0e0;
+    }
+    .key-btn:hover:not(:disabled) { background: #ffe6f2; border-color: var(--pink); }
+    .key-btn.wide { max-width: 86px; font-size: 0.85rem; }
+    .handwrite-wrap { max-width: 540px; margin: 0 auto; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+    .canvas-box {
+      position: relative;
+      width: 100%;
+      border: 3px solid #f0b8d4;
+      border-radius: 22px;
+      background: #fffdf9;
+      overflow: hidden;
+      box-shadow: inset 0 2px 8px rgba(180, 95, 145, 0.08);
+      touch-action: none;
+    }
+    #write-canvas { display: block; width: 100%; height: 190px; cursor: crosshair; touch-action: none; }
+    .ocr-status { font-size: 0.9rem; font-weight: 700; color: var(--purple); min-height: 22px; }
+    .feedback-card { margin-top: 18px; padding: 16px; border-radius: 18px; text-align: left; display: none; }
+    .feedback-card.show { display: block; }
+    .feedback-card.ok { background: var(--success-bg); color: #14532d; border: 2px solid #86efac; }
+    .feedback-card.err { background: var(--danger-bg); color: #881337; border: 2px solid #fda4af; }
+    .wrong-box {
+      border: 2px solid #fecdd3;
+      background: #fff5f7;
+      border-radius: 18px;
+      padding: 14px 16px;
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%) translateY(80px);
+      background: #4a2c58;
+      color: #fff;
+      padding: 10px 20px;
+      border-radius: 999px;
+      font-size: 0.92rem;
+      font-weight: 700;
+      opacity: 0;
+      transition: all 0.25s ease;
+      z-index: 60;
+      pointer-events: none;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    @media (max-width: 560px) {
+      .zh-prompt { font-size: 1.5rem; }
+      .slot { width: 30px; height: 38px; font-size: 1.1rem; }
+      .key-btn { height: 40px; min-height: 40px; font-size: 0.9rem; }
+      .road-row.pos-left, .road-row.pos-right { justify-content: center; padding: 0; }
+      .road-station { width: 100%; max-width: 340px; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-inner">
+      <div class="brand" onclick="goMap()">
+        <span class="brand-icon">✨ GO4</span>
+        <span>夢幻單字闖關地圖</span>
+      </div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button class="btn-soft btn-sm" onclick="goMap()">🗺️ 闖關地圖首頁</button>
+      </div>
+    </div>
+  </header>
+  <main class="container" id="app"></main>
+  <div class="toast" id="toast"></div>
+  <script>
+    const WORDS = [{"id":1,"page":1,"unit":"Unit 1","en":"cool","zh":"涼爽的"},{"id":2,"page":1,"unit":"Unit 1","en":"cold","zh":"寒冷的"},{"id":3,"page":1,"unit":"Unit 1","en":"warm","zh":"溫暖的"},{"id":4,"page":1,"unit":"Unit 1","en":"hot","zh":"炎熱的"},{"id":5,"page":1,"unit":"Unit 1","en":"humid","zh":"潮溼的"},{"id":6,"page":1,"unit":"Unit 1","en":"foggy","zh":"多霧的"},{"id":7,"page":1,"unit":"Unit 1","en":"a mitt","zh":"棒球手套"},{"id":8,"page":1,"unit":"Unit 1","en":"a bat","zh":"球棒"},{"id":9,"page":1,"unit":"Unit 1","en":"a skateboard","zh":"滑板"},{"id":10,"page":1,"unit":"Unit 1","en":"a helmet","zh":"安全帽"},{"id":11,"page":1,"unit":"Unit 1","en":"a tennis ball","zh":"網球"},{"id":12,"page":1,"unit":"Unit 1","en":"a tennis racket","zh":"網球拍"},{"id":13,"page":1,"unit":"Unit 1","en":"a fishing rod","zh":"釣竿"},{"id":14,"page":1,"unit":"Unit 1","en":"a bucket","zh":"水桶"},{"id":15,"page":2,"unit":"Unit 1","en":"a towel","zh":"毛巾"},{"id":16,"page":2,"unit":"Unit 1","en":"a hat","zh":"(有邊的)帽子"},{"id":17,"page":2,"unit":"Unit 1","en":"a swimsuit","zh":"泳衣"},{"id":18,"page":2,"unit":"Unit 1","en":"a tent","zh":"帳棚"},{"id":19,"page":2,"unit":"Unit 1","en":"a flashlight","zh":"手電筒"},{"id":20,"page":2,"unit":"Unit 1","en":"a sleeping bag","zh":"睡袋"},{"id":21,"page":2,"unit":"Unit 1","en":"sunglasses","zh":"太陽眼鏡"},{"id":22,"page":2,"unit":"Unit 1","en":"sunscreen","zh":"防曬乳"},{"id":23,"page":3,"unit":"Unit 1","en":"We're going to go camping tomorrow.","zh":"我們明天要去露營。"},{"id":24,"page":3,"unit":"Unit 1","en":"I'm really excited!","zh":"我真的很興奮!"},{"id":25,"page":3,"unit":"Unit 1","en":"How's the weather going to be?","zh":"天氣將會如何?"},{"id":26,"page":3,"unit":"Unit 1","en":"It's going to be cold.","zh":"天氣將會很冷。"},{"id":27,"page":3,"unit":"Unit 1","en":"I'm not sure.","zh":"我不確定。"},{"id":28,"page":3,"unit":"Unit 1","en":"I hope not.","zh":"我希望不要。"},{"id":29,"page":3,"unit":"Unit 1","en":"What are you going to do?","zh":"你(將)要做什麼?"},{"id":30,"page":3,"unit":"Unit 1","en":"I'm going to go skateboarding.","zh":"我(將)要玩滑板。"},{"id":31,"page":3,"unit":"Unit 1","en":"What does she need?","zh":"她需要什麼?"},{"id":32,"page":3,"unit":"Unit 1","en":"She needs a hat.","zh":"她需要一頂帽子。"},{"id":33,"page":4,"unit":"Unit 2","en":"an astronaut","zh":"太空人"},{"id":34,"page":4,"unit":"Unit 2","en":"a singer","zh":"歌手"},{"id":35,"page":4,"unit":"Unit 2","en":"a musician","zh":"音樂家"},{"id":36,"page":4,"unit":"Unit 2","en":"a news reporter","zh":"記者"},{"id":37,"page":4,"unit":"Unit 2","en":"a writer","zh":"作家"},{"id":38,"page":4,"unit":"Unit 2","en":"a scientist","zh":"科學家"},{"id":39,"page":4,"unit":"Unit 2","en":"an engineer","zh":"工程師"},{"id":40,"page":4,"unit":"Unit 2","en":"a movie star","zh":"電影明星"},{"id":41,"page":4,"unit":"Unit 2","en":"a truck driver","zh":"卡車司機"},{"id":42,"page":4,"unit":"Unit 2","en":"an architect","zh":"建築師"},{"id":43,"page":4,"unit":"Unit 2","en":"a tour guide","zh":"導遊"},{"id":44,"page":4,"unit":"Unit 2","en":"a delivery person","zh":"送貨員"},{"id":45,"page":4,"unit":"Unit 2","en":"climb a mountain","zh":"爬山"},{"id":46,"page":4,"unit":"Unit 2","en":"build a house","zh":"蓋房子"},{"id":47,"page":4,"unit":"Unit 2","en":"sail a boat","zh":"開船出海"},{"id":48,"page":4,"unit":"Unit 2","en":"travel around the world","zh":"環遊世界"},{"id":49,"page":4,"unit":"Unit 2","en":"design a video game","zh":"設計電玩"},{"id":50,"page":4,"unit":"Unit 2","en":"drive a car","zh":"開車"},{"id":51,"page":5,"unit":"Unit 2","en":"What does he want to be?","zh":"他想要當什麼?"},{"id":52,"page":5,"unit":"Unit 2","en":"He wants to be an astronaut.","zh":"他想要當太空人。"},{"id":53,"page":5,"unit":"Unit 2","en":"What does he want to do?","zh":"他想要做什麼?"},{"id":54,"page":5,"unit":"Unit 2","en":"He wants to drive a car.","zh":"他想要開車。"},{"id":55,"page":5,"unit":"Unit 2","en":"I have a great idea!","zh":"我有一個好主意。"},{"id":56,"page":5,"unit":"Unit 2","en":"Let's sing and dance together!","zh":"讓我們一起唱歌及跳舞吧!"},{"id":57,"page":5,"unit":"Unit 2","en":"What about you?","zh":"那你呢?"},{"id":58,"page":5,"unit":"Unit 2","en":"Fantastic!","zh":"太棒了!"},{"id":59,"page":5,"unit":"Unit 2","en":"Her mother was an engineer, her father was one, too.","zh":"她媽媽以前是工程師,她爸爸以前也是。"},{"id":60,"page":5,"unit":"Unit 2","en":"She wants to be an engineer, just like her mama.","zh":"她想要當工程師,跟她媽媽一樣。"},{"id":61,"page":6,"unit":"Unit 3","en":"have(had) a party","zh":"辦派對"},{"id":62,"page":6,"unit":"Unit 3","en":"go(went) to the mall","zh":"去購物中心"},{"id":63,"page":6,"unit":"Unit 3","en":"sleep(slept) late","zh":"睡得很晚"},{"id":64,"page":6,"unit":"Unit 3","en":"take(took) a test","zh":"考試"},{"id":65,"page":6,"unit":"Unit 3","en":"fly(flew) a kite","zh":"放風箏"},{"id":66,"page":6,"unit":"Unit 3","en":"win(won) a race","zh":"贏得賽跑"},{"id":67,"page":6,"unit":"Unit 3","en":"meet(met) a rock star","zh":"遇見搖滾明星"},{"id":68,"page":6,"unit":"Unit 3","en":"break(broke) a window","zh":"打破窗戶"},{"id":69,"page":6,"unit":"Unit 3","en":"get(got) a present","zh":"得到禮物"},{"id":70,"page":6,"unit":"Unit 3","en":"find(found) some money","zh":"找到一些錢"},{"id":71,"page":6,"unit":"Unit 3","en":"lose(lost) his cell phone","zh":"弄丟他的手機"},{"id":72,"page":6,"unit":"Unit 3","en":"eat(ate) too much chocolate","zh":"吃太多巧克力"},{"id":73,"page":7,"unit":"Unit 3","en":"What's the date today?","zh":"今天幾月幾日?"},{"id":74,"page":7,"unit":"Unit 3","en":"It's the 1st.","zh":"今天是一號。"},{"id":75,"page":7,"unit":"Unit 3","en":"I'm sorry. I forgot!","zh":"我很抱歉。我忘記了!"},{"id":76,"page":7,"unit":"Unit 3","en":"When's your birthday?","zh":"你的生日是何時?"},{"id":77,"page":7,"unit":"Unit 3","en":"It's on Tuesday, May 3rd.","zh":"在五月三日,星期二。"},{"id":78,"page":7,"unit":"Unit 3","en":"It was the day before yesterday.","zh":"在前天。"},{"id":79,"page":7,"unit":"Unit 3","en":"I came in 1st place.","zh":"我拿到第一名。"},{"id":80,"page":7,"unit":"Unit 3","en":"He took a test at 9:30.","zh":"他在9:30 考試。"},{"id":81,"page":7,"unit":"Unit 3","en":"I'll be thirteen on Thursday.","zh":"我星期四就十三歲了。"},{"id":82,"page":7,"unit":"Unit 3","en":"It's the second Sunday in June.","zh":"它在六月的第二個星期天。"},{"id":83,"page":8,"unit":"Unit 4","en":"history","zh":"歷史"},{"id":84,"page":8,"unit":"Unit 4","en":"science","zh":"科學"},{"id":85,"page":8,"unit":"Unit 4","en":"English","zh":"英文"},{"id":86,"page":8,"unit":"Unit 4","en":"literature","zh":"文學"},{"id":87,"page":8,"unit":"Unit 4","en":"geography","zh":"地理"},{"id":88,"page":8,"unit":"Unit 4","en":"P.E. physical education","zh":"體育"},{"id":89,"page":8,"unit":"Unit 4","en":"spring","zh":"春天"},{"id":90,"page":8,"unit":"Unit 4","en":"summer","zh":"夏天"},{"id":91,"page":8,"unit":"Unit 4","en":"fall","zh":"秋天"},{"id":92,"page":8,"unit":"Unit 4","en":"winter","zh":"冬天"},{"id":93,"page":8,"unit":"Unit 4","en":"rainy","zh":"下雨的"},{"id":94,"page":8,"unit":"Unit 4","en":"hot","zh":"炎熱的"},{"id":95,"page":8,"unit":"Unit 4","en":"snowy","zh":"下雪的"},{"id":96,"page":8,"unit":"Unit 4","en":"warm","zh":"溫暖的"},{"id":97,"page":8,"unit":"Unit 4","en":"humid","zh":"潮濕的"},{"id":98,"page":8,"unit":"Unit 4","en":"cool","zh":"涼爽的"},{"id":99,"page":8,"unit":"Unit 4","en":"windy","zh":"颳風的"},{"id":100,"page":8,"unit":"Unit 4","en":"cloudy","zh":"陰天的;多雲的"},{"id":101,"page":9,"unit":"Unit 4","en":"easy-easier-the easiest","zh":"簡單的-較簡單的-最簡單的"},{"id":102,"page":9,"unit":"Unit 4","en":"hard-harder-the hardest","zh":"困難的-較困難的-最困難的"},{"id":103,"page":9,"unit":"Unit 4","en":"good-better-the best","zh":"好的-較好的-最好的"},{"id":104,"page":9,"unit":"Unit 4","en":"bad-worse-the worst","zh":"糟的-較糟的-最糟的"},{"id":105,"page":9,"unit":"Unit 4","en":"big-bigger-the biggest","zh":"大的-較大的-最大的"},{"id":106,"page":9,"unit":"Unit 4","en":"small-smaller-the smallest","zh":"小的-較小的-最小的"},{"id":107,"page":9,"unit":"Unit 4","en":"heavy-heavier-the heaviest","zh":"重的-較重的-最重的"},{"id":108,"page":9,"unit":"Unit 4","en":"light-lighter-the lightest","zh":"輕的-較輕的-最輕的"},{"id":109,"page":9,"unit":"Unit 4","en":"long-longer-the longest","zh":"長的-較長的-最長的"},{"id":110,"page":9,"unit":"Unit 4","en":"short-shorter-the shortest","zh":"短的-較短的-最短的"},{"id":111,"page":9,"unit":"Unit 4","en":"tall-taller-the tallest","zh":"矮的-較矮的-最矮的 / 高的-較高的-最高的"},{"id":112,"page":9,"unit":"Unit 4","en":"old-older-the oldest","zh":"舊的-較舊的-最舊的 / 老的-較老的-最老的"},{"id":113,"page":9,"unit":"Unit 4","en":"new-newer-the newest","zh":"新的-較新的-最新的"},{"id":114,"page":10,"unit":"Unit 4","en":"I like science best (of all).","zh":"我最喜歡科學。"},{"id":115,"page":10,"unit":"Unit 4","en":"I think it's easy.","zh":"我覺得它很簡單。"},{"id":116,"page":10,"unit":"Unit 4","en":"I don't think so.","zh":"我不這麼覺得。"},{"id":117,"page":10,"unit":"Unit 4","en":"Which season do you like best?","zh":"你最喜歡哪個季節?"},{"id":118,"page":10,"unit":"Unit 4","en":"I think rainy days are better than hot days.","zh":"我覺得下雨天比大熱天來的好。"},{"id":119,"page":10,"unit":"Unit 4","en":"Which book is heavier?","zh":"哪一本書比較重?"},{"id":120,"page":10,"unit":"Unit 4","en":"The red book is heavier.","zh":"紅色的書比較重。"},{"id":121,"page":10,"unit":"Unit 4","en":"Which pencil is the longest?","zh":"哪一支鉛筆最長?"},{"id":122,"page":10,"unit":"Unit 4","en":"The yellow pencil is the longest.","zh":"黃色的筆最長。"},{"id":123,"page":10,"unit":"Unit 4","en":"Is the brown book older than the blue one?","zh":"咖啡色那本書有比藍色那本還要舊嗎?"},{"id":124,"page":11,"unit":"Unit 5","en":"excited","zh":"感到興奮的"},{"id":125,"page":11,"unit":"Unit 5","en":"worried","zh":"感到擔心的"},{"id":126,"page":11,"unit":"Unit 5","en":"interested","zh":"感興趣的"},{"id":127,"page":11,"unit":"Unit 5","en":"surprised","zh":"感到驚訝的"},{"id":128,"page":11,"unit":"Unit 5","en":"bored","zh":"感到無聊的"},{"id":129,"page":11,"unit":"Unit 5","en":"embarrassed","zh":"感到尷尬的"},{"id":130,"page":11,"unit":"Unit 5","en":"around","zh":"到處"},{"id":131,"page":11,"unit":"Unit 5","en":"through","zh":"穿過"},{"id":132,"page":11,"unit":"Unit 5","en":"over","zh":"在…之上"},{"id":133,"page":11,"unit":"Unit 5","en":"under","zh":"在…下方"},{"id":134,"page":11,"unit":"Unit 5","en":"into","zh":"到…裡面"},{"id":135,"page":11,"unit":"Unit 5","en":"out of","zh":"自…離開"},{"id":136,"page":11,"unit":"Unit 5","en":"a bridge","zh":"橋"},{"id":137,"page":11,"unit":"Unit 5","en":"a hill","zh":"山丘"},{"id":138,"page":11,"unit":"Unit 5","en":"a tunnel","zh":"隧道"},{"id":139,"page":11,"unit":"Unit 5","en":"the woods","zh":"樹林"},{"id":140,"page":11,"unit":"Unit 5","en":"downloaded pictures","zh":"下載圖片"},{"id":141,"page":11,"unit":"Unit 5","en":"practiced the violin","zh":"練習小提琴"},{"id":142,"page":11,"unit":"Unit 5","en":"watched a baseball game","zh":"觀賞棒球賽"},{"id":143,"page":11,"unit":"Unit 5","en":"listened to music","zh":"聽音樂"},{"id":144,"page":11,"unit":"Unit 5","en":"played a board game","zh":"玩桌上遊戲"},{"id":145,"page":11,"unit":"Unit 5","en":"visited my grandparents","zh":"拜訪我的(外)祖父母"},{"id":146,"page":12,"unit":"Unit 5","en":"Thanks for waiting for us.","zh":"久等了。"},{"id":147,"page":12,"unit":"Unit 5","en":"No problem.","zh":"不客氣。"},{"id":148,"page":12,"unit":"Unit 5","en":"Where did she go?","zh":"她走哪條路線?"},{"id":149,"page":12,"unit":"Unit 5","en":"She went through the tunnel.","zh":"她穿過隧道。"},{"id":150,"page":12,"unit":"Unit 5","en":"What did you do on Sunday?","zh":"上星期日你做了什麼?"},{"id":151,"page":12,"unit":"Unit 5","en":"I watched a baseball game.","zh":"我看了場棒球賽。"},{"id":152,"page":12,"unit":"Unit 5","en":"He's excited.","zh":"他很興奮。"},{"id":153,"page":12,"unit":"Unit 5","en":"So is she.","zh":"她也是。"},{"id":154,"page":12,"unit":"Unit 5","en":"Our teacher gave a test today.","zh":"我們老師今天考試。"},{"id":155,"page":12,"unit":"Unit 5","en":"There goes Bob.","zh":"Bob來了。"},{"id":156,"page":13,"unit":"Unit 6","en":"grandma","zh":"(外)祖母"},{"id":157,"page":13,"unit":"Unit 6","en":"grandpa","zh":"(外)祖父"},{"id":158,"page":13,"unit":"Unit 6","en":"aunt","zh":"姨、姑、嬸、伯母、舅媽"},{"id":159,"page":13,"unit":"Unit 6","en":"uncle","zh":"叔、舅、伯"},{"id":160,"page":13,"unit":"Unit 6","en":"mom","zh":"媽媽"},{"id":161,"page":13,"unit":"Unit 6","en":"dad","zh":"爸爸"},{"id":162,"page":13,"unit":"Unit 6","en":"cousin","zh":"堂表兄弟姐妹"},{"id":163,"page":13,"unit":"Unit 6","en":"younger sister","zh":"妹妹"},{"id":164,"page":13,"unit":"Unit 6","en":"long","zh":"長的"},{"id":165,"page":13,"unit":"Unit 6","en":"short","zh":"短的"},{"id":166,"page":13,"unit":"Unit 6","en":"curly","zh":"捲的"},{"id":167,"page":13,"unit":"Unit 6","en":"straight","zh":"直的"},{"id":168,"page":13,"unit":"Unit 6","en":"a ponytail","zh":"馬尾"},{"id":169,"page":13,"unit":"Unit 6","en":"bangs","zh":"瀏海"},{"id":170,"page":13,"unit":"Unit 6","en":"a beard","zh":"落腮鬍"},{"id":171,"page":13,"unit":"Unit 6","en":"a moustache","zh":"鬍子"},{"id":172,"page":13,"unit":"Unit 6","en":"blond","zh":"金色的"},{"id":173,"page":13,"unit":"Unit 6","en":"red","zh":"紅色的"},{"id":174,"page":13,"unit":"Unit 6","en":"brown","zh":"棕色的"},{"id":175,"page":13,"unit":"Unit 6","en":"gray","zh":"灰色的"},{"id":176,"page":13,"unit":"Unit 6","en":"black","zh":"黑色的"},{"id":177,"page":13,"unit":"Unit 6","en":"blue","zh":"藍色的"},{"id":178,"page":14,"unit":"Unit 6","en":"green","zh":"綠色的"},{"id":179,"page":14,"unit":"Unit 6","en":"hair style","zh":"髮型"},{"id":180,"page":14,"unit":"Unit 6","en":"hair color","zh":"髮色"},{"id":181,"page":14,"unit":"Unit 6","en":"eye color","zh":"眼睛顏色"},{"id":182,"page":14,"unit":"Unit 6","en":"a vest","zh":"背心"},{"id":183,"page":14,"unit":"Unit 6","en":"a baseball cap","zh":"棒球帽"},{"id":184,"page":14,"unit":"Unit 6","en":"a blouse","zh":"(女用)上衣"},{"id":185,"page":14,"unit":"Unit 6","en":"a tie","zh":"領帶"},{"id":186,"page":14,"unit":"Unit 6","en":"a suit","zh":"西裝"},{"id":187,"page":14,"unit":"Unit 6","en":"sandals","zh":"涼鞋"},{"id":188,"page":14,"unit":"Unit 6","en":"sneakers","zh":"球鞋"},{"id":189,"page":14,"unit":"Unit 6","en":"glasses","zh":"眼鏡"},{"id":190,"page":15,"unit":"Unit 6","en":"Can I help you?","zh":"我可以幫你嗎?"},{"id":191,"page":15,"unit":"Unit 6","en":"Yes, thanks. I'm looking for someone.","zh":"是的,謝謝。我正在找人。"},{"id":192,"page":15,"unit":"Unit 6","en":"Who are you looking for?","zh":"你在找誰?"},{"id":193,"page":15,"unit":"Unit 6","en":"I'm looking for my aunt.","zh":"我正在找我阿姨。"},{"id":194,"page":15,"unit":"Unit 6","en":"What does she look like?","zh":"她的長相如何?"},{"id":195,"page":15,"unit":"Unit 6","en":"She has short red hair.","zh":"她有紅色短髮。"},{"id":196,"page":15,"unit":"Unit 6","en":"Is that her over there?","zh":"她是在那邊的那位嗎?"},{"id":197,"page":15,"unit":"Unit 6","en":"Which one is your uncle?","zh":"哪一位是你的叔叔?"},{"id":198,"page":15,"unit":"Unit 6","en":"He's the one in a suit and a tie.","zh":"他是穿著西裝和領帶的那位。"},{"id":199,"page":15,"unit":"Unit 6","en":"What a surprise!","zh":"真是大驚喜啊!"},{"id":200,"page":16,"unit":"Unit 7","en":"see a play","zh":"看話劇"},{"id":201,"page":16,"unit":"Unit 7","en":"plant flowers","zh":"種花"},{"id":202,"page":16,"unit":"Unit 7","en":"play ice hockey","zh":"打冰上曲棍球"},{"id":203,"page":16,"unit":"Unit 7","en":"go shopping","zh":"去購物"},{"id":204,"page":16,"unit":"Unit 7","en":"go horseback riding","zh":"去騎馬"},{"id":205,"page":16,"unit":"Unit 7","en":"play softball","zh":"打壘球"},{"id":206,"page":16,"unit":"Unit 7","en":"rent a DVD","zh":"租 DVD"},{"id":207,"page":16,"unit":"Unit 7","en":"borrow some books","zh":"借一些書"},{"id":208,"page":16,"unit":"Unit 7","en":"go backpacking","zh":"背背包旅行"},{"id":209,"page":16,"unit":"Unit 7","en":"go on vacation","zh":"度假"},{"id":210,"page":16,"unit":"Unit 7","en":"mail a letter","zh":"寄信"},{"id":211,"page":16,"unit":"Unit 7","en":"read a novel","zh":"讀小說"},{"id":212,"page":16,"unit":"Unit 7","en":"department store","zh":"百貨公司"},{"id":213,"page":16,"unit":"Unit 7","en":"barber shop","zh":"理髮店"},{"id":214,"page":16,"unit":"Unit 7","en":"beauty salon","zh":"美容院"},{"id":215,"page":16,"unit":"Unit 7","en":"supermarket","zh":"超級市場"},{"id":216,"page":16,"unit":"Unit 7","en":"drugstore","zh":"藥局"},{"id":217,"page":16,"unit":"Unit 7","en":"gift shop","zh":"禮品店"},{"id":218,"page":17,"unit":"Unit 7","en":"What's she going to do?","zh":"她將要做什麼?"},{"id":219,"page":17,"unit":"Unit 7","en":"She's going to see a play.","zh":"她將要去看話劇。"},{"id":220,"page":17,"unit":"Unit 7","en":"When is he going to go backpacking?","zh":"他何時要背背包去旅行?"},{"id":221,"page":17,"unit":"Unit 7","en":"He's going to go backpacking this summer.","zh":"他今年夏天要背背包去旅行。"},{"id":222,"page":17,"unit":"Unit 7","en":"Where are you going to go?","zh":"你將要去哪裡?"},{"id":223,"page":17,"unit":"Unit 7","en":"We're going to go to the gift shop.","zh":"我們要去禮品店。"},{"id":224,"page":17,"unit":"Unit 7","en":"Wow, that sounds exciting!","zh":"哇,聽起來真刺激!"},{"id":225,"page":17,"unit":"Unit 7","en":"Good luck.","zh":"祝你好運。"},{"id":226,"page":17,"unit":"Unit 7","en":"I hope you win.","zh":"我希望你會贏。"},{"id":227,"page":17,"unit":"Unit 7","en":"I'm going to stay home.","zh":"我將會待在家。"},{"id":228,"page":18,"unit":"Unit 8","en":"a cold","zh":"感冒"},{"id":229,"page":18,"unit":"Unit 8","en":"a fever","zh":"發燒"},{"id":230,"page":18,"unit":"Unit 8","en":"a headache","zh":"頭痛"},{"id":231,"page":18,"unit":"Unit 8","en":"a sore throat","zh":"喉嚨痛"},{"id":232,"page":18,"unit":"Unit 8","en":"an earache","zh":"耳朵痛"},{"id":233,"page":18,"unit":"Unit 8","en":"a stomachache","zh":"胃痛"},{"id":234,"page":18,"unit":"Unit 8","en":"a toothache","zh":"牙齒痛"},{"id":235,"page":18,"unit":"Unit 8","en":"a cough","zh":"咳嗽"},{"id":236,"page":18,"unit":"Unit 8","en":"send messages","zh":"傳訊息"},{"id":237,"page":18,"unit":"Unit 8","en":"surf the Internet","zh":"上網"},{"id":238,"page":18,"unit":"Unit 8","en":"watch DVDs","zh":"看DVD"},{"id":239,"page":18,"unit":"Unit 8","en":"collect baseball cards","zh":"收集棒球卡"},{"id":240,"page":18,"unit":"Unit 8","en":"play soccer","zh":"踢足球"},{"id":241,"page":18,"unit":"Unit 8","en":"play badminton","zh":"打羽毛球"},{"id":242,"page":18,"unit":"Unit 8","en":"clear the table","zh":"清理桌子"},{"id":243,"page":18,"unit":"Unit 8","en":"wash the dishes","zh":"洗碗盤"},{"id":244,"page":18,"unit":"Unit 8","en":"dry the dishes","zh":"擦乾碗盤"},{"id":245,"page":18,"unit":"Unit 8","en":"vacuum the carpet","zh":"吸地毯"},{"id":246,"page":18,"unit":"Unit 8","en":"take out the trash","zh":"倒垃圾"},{"id":247,"page":18,"unit":"Unit 8","en":"sweep the floor","zh":"掃地"},{"id":248,"page":19,"unit":"Unit 8","en":"What's the matter?","zh":"發生什麼事了?"},{"id":249,"page":19,"unit":"Unit 8","en":"Why not?","zh":"為什麼不(來)呢?"},{"id":250,"page":19,"unit":"Unit 8","en":"That's too bad.","zh":"太糟糕了。"},{"id":251,"page":19,"unit":"Unit 8","en":"I hope you feel better!","zh":"我希望你早日康復!"},{"id":252,"page":19,"unit":"Unit 8","en":"What do you like to do?","zh":"你喜歡做什麼?"},{"id":253,"page":19,"unit":"Unit 8","en":"I like to send messages.","zh":"我喜歡傳訊息。"},{"id":254,"page":19,"unit":"Unit 8","en":"What do you have to do?","zh":"你必須要做什麼?"},{"id":255,"page":19,"unit":"Unit 8","en":"I have to wash the dishes.","zh":"我必須要洗碗。"},{"id":256,"page":19,"unit":"Unit 8","en":"You don't look very well.","zh":"你看起來不太好。"},{"id":257,"page":19,"unit":"Unit 8","en":"My cold is getting worse.","zh":"我的感冒變得更嚴重。"}];
+    const STORAGE_KEY = "go4_cute_road_map_v1";
+    let progress = loadProgress();
+    let state = {
+      view: "map",
+      page: 1,
+      inputMode: "type",
+      questions: [],
+      qIndex: 0,
+      wrongWords: [],
+      typed: "",
+      recognizedText: "",
+      recognizing: false,
+      submitted: false,
+      isCorrect: false,
+      showHint: false,
+      roundNumber: 1,
+      reviewScale: 100
+    };
+    let ocrWorker = null, canvasStrokes = [], isDrawing = false;
+
+    async function ensureOcrWorker() {
+      if (ocrWorker) return ocrWorker;
+      if (!window.Tesseract) return null;
+      try {
+        ocrWorker = await Tesseract.createWorker("eng");
+        await ocrWorker.setParameters({ tessedit_char_whitelist: "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ'- " });
+        return ocrWorker;
+      } catch (e) { return null; }
+    }
+    function loadProgress() {
+      try {
+        const d = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
+        return {
+          passedPages: Array.isArray(d.passedPages) ? d.passedPages : [],
+          reviewScale: Number(d.reviewScale) || 100
+        };
+      } catch (e) {}
+      return { passedPages: [], reviewScale: 100 };
+    }
+    function saveProgress() {
+      try {
+        progress.reviewScale = state.reviewScale;
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(progress));
+      } catch (e) {}
+    }
+    function applyReviewFontSizes() {
+      const factor = (state.reviewScale || 100) / 100;
+      document.documentElement.style.setProperty("--review-en-size", (1.35 * factor).toFixed(2) + "rem");
+      document.documentElement.style.setProperty("--review-zh-size", (1.25 * factor).toFixed(2) + "rem");
+    }
+    function setReviewFontScale(val) {
+      state.reviewScale = Math.max(80, Math.min(160, Number(val) || 100));
+      applyReviewFontSizes();
+      saveProgress();
+      render();
+      showToast("已調整單字大小為 " + state.reviewScale + "%");
+    }
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg; el.classList.add("show");
+      clearTimeout(showToast._t); showToast._t = setTimeout(() => el.classList.remove("show"), 2000);
+    }
+    function speak(text) {
+      if (!("speechSynthesis" in window)) return;
+      const clean = String(text).replace(/\(UK\)|\(US\)/gi, "").split("/")[0].replace(/\(.*?\)/g, "").trim();
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(clean || text);
+      u.lang = "en-US"; u.rate = 0.88; window.speechSynthesis.speak(u);
+    }
+    function getLevels() {
+      const map = new Map();
+      for (const w of WORDS) { const p = Number(w.page) || 1; if (!map.has(p)) map.set(p, []); map.get(p).push(w); }
+      return Array.from(map.keys()).sort((a, b) => a - b).map((p) => {
+        const list = map.get(p);
+        return { page: p, title: [...new Set(list.map((x) => x.unit || x.title).filter(Boolean))].join(" / "), words: list };
+      });
+    }
+    function getWordsByPage(pageNum) { return WORDS.filter((w) => Number(w.page) === Number(pageNum)); }
+    function shuffle(arr) {
+      const a = [...arr];
+      for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+      return a;
+    }
+    function normalizeForCompare(str) {
+      return String(str || "").toLowerCase().replace(/\(uk\)|\(us\)/gi, "").replace(/[?!.,]/g, "").replace(/[^a-z'\s-]/g, "").replace(/\s+/g, " ").trim();
+    }
+    function levenshtein(a, b) {
+      const dp = Array.from({ length: a.length + 1 }, (_, i) => [i]);
+      for (let j = 1; j <= b.length; j++) dp[0][j] = j;
+      for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) dp[i][j] = a[i - 1] === b[j - 1] ? dp[i - 1][j - 1] : 1 + Math.min(dp[i - 1][j], dp[i][j - 1], dp[i - 1][j - 1]);
+      return dp[a.length][b.length];
+    }
+    function checkAnswerMatch(userInput, targetWordEn) {
+      const u = normalizeForCompare(userInput);
+      if (!u) return false;
+      const variants = String(targetWordEn).split("/").map((part) => normalizeForCompare(part)).filter(Boolean);
+      const expanded = new Set(variants);
+      for (const v of variants) {
+        const noParen = v.replace(/[()]/g, "").replace(/\s+/g, " ").trim();
+        const stripParen = v.replace(/\(.*?\)/g, "").replace(/\s+/g, " ").trim();
+        expanded.add(noParen);
+        expanded.add(stripParen);
+        expanded.add(v.replace(/\s+/g, ""));
+        expanded.add(noParen.replace(/^(a|an|the)\s+/i, ""));
+        expanded.add(stripParen.replace(/^(a|an|the)\s+/i, ""));
+      }
+      const uNoArt = u.replace(/^(a|an|the)\s+/i, "");
+      if (expanded.has(u) || expanded.has(uNoArt) || expanded.has(u.replace(/\s+/g, ""))) return true;
+      for (const ans of expanded) {
+        if (ans.length >= 3 && levenshtein(u.replace(/\s+/g, ""), ans.replace(/\s+/g, "")) <= 1 && state.inputMode === "write") return true;
+      }
+      return false;
+    }
+    function goMap() { state.view = "map"; render(); window.scrollTo({ top: 0, behavior: "smooth" }); }
+    function openReview(pageNum) {
+      if (!getWordsByPage(pageNum).length) { showToast("這一頁沒有單字喔"); return; }
+      state.page = Number(pageNum); state.view = "review"; render(); window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+    function startQuiz(pageNum, customWords = null, roundNum = 1) {
+      const list = customWords || getWordsByPage(pageNum);
+      if (!list.length) return;
+      state.page = Number(pageNum); state.view = "quiz"; state.questions = shuffle(list);
+      state.qIndex = 0; state.wrongWords = []; state.typed = ""; state.recognizedText = "";
+      state.recognizing = false; state.submitted = false; state.isCorrect = false; state.showHint = false; state.roundNumber = roundNum;
+      render(); afterQuizRender(); window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+    function switchInputMode(mode) { if (state.submitted) return; state.inputMode = mode; state.typed = ""; state.recognizedText = ""; render(); afterQuizRender(); }
+    function afterQuizRender() {
+      if (state.inputMode === "type") setTimeout(() => { const inp = document.getElementById("answer-input"); if (inp) inp.focus(); }, 30);
+      else { setupCanvas(); ensureOcrWorker(); }
+    }
+    function handleInputChange(val) { if (state.submitted) return; state.typed = val; updateSlotsOnly(); }
+    function pressKey(ch) {
+      if (state.submitted) return;
+      if (ch === "BACK") state.typed = state.typed.slice(0, -1);
+      else if (ch === "SPACE") state.typed += " ";
+      else state.typed += ch;
+      const inp = document.getElementById("answer-input"); if (inp) inp.value = state.typed;
+      updateSlotsOnly(); afterQuizRender();
+    }
+    function updateSlotsOnly() {
+      const container = document.getElementById("slots-container");
+      if (container) container.innerHTML = renderSlotsHtml(state.questions[state.qIndex].en, state.typed);
+    }
+    function setupCanvas() {
+      const canvas = document.getElementById("write-canvas");
+      if (!canvas) return;
+      const rect = canvas.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = Math.max(300, Math.floor(rect.width * dpr)); canvas.height = Math.floor(190 * dpr);
+      const ctx = canvas.getContext("2d"); ctx.scale(dpr, dpr); canvasStrokes = [];
+      ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, rect.width, 190);
+      ctx.strokeStyle = "#f5d0e3"; ctx.lineWidth = 1.5; ctx.setLineDash([6, 6]);
+      [48, 95, 142].forEach((y) => { ctx.beginPath(); ctx.moveTo(16, y); ctx.lineTo(rect.width - 16, y); ctx.stroke(); });
+      ctx.setLineDash([]);
+      const getPos = (e) => {
+        const r = canvas.getBoundingClientRect();
+        return { x: (e.touches ? e.touches[0].clientX : e.clientX) - r.left, y: (e.touches ? e.touches[0].clientY : e.clientY) - r.top };
+      };
+      canvas.onmousedown = (e) => { if (state.submitted) return; e.preventDefault(); isDrawing = true; const p = getPos(e); canvasStrokes.push([p]); ctx.beginPath(); ctx.moveTo(p.x, p.y); };
+      canvas.onmousemove = (e) => { if (!isDrawing || state.submitted) return; e.preventDefault(); const p = getPos(e); canvasStrokes[canvasStrokes.length - 1].push(p); ctx.lineWidth = 5; ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.strokeStyle = "#2b1d3a"; ctx.lineTo(p.x, p.y); ctx.stroke(); };
+      window.onmouseup = () => { isDrawing = false; };
+      canvas.ontouchstart = canvas.onmousedown; canvas.ontouchmove = canvas.onmousemove; canvas.ontouchend = () => { isDrawing = false; };
+    }
+    function clearCanvas() { if (state.submitted) return; state.recognizedText = ""; setupCanvas(); const st = document.getElementById("ocr-status"); if (st) st.textContent = "已清除畫布，請重新書寫英文單字 ✍️"; }
+    async function recognizeAndSubmitWriting() {
+      if (state.submitted || state.recognizing) return;
+      if (!canvasStrokes.length) { showToast("請先在手寫板上寫出英文單字喔！"); return; }
+      state.recognizing = true;
+      const st = document.getElementById("ocr-status"); if (st) st.textContent = "🔍 正在辨認你的手寫英文字母，請稍等...";
+      const srcCanvas = document.getElementById("write-canvas"), off = document.createElement("canvas");
+      off.width = srcCanvas.width; off.height = srcCanvas.height;
+      const octx = off.getContext("2d"), dpr = window.devicePixelRatio || 1;
+      octx.scale(dpr, dpr); octx.fillStyle = "#ffffff"; octx.fillRect(0, 0, off.width / dpr, off.height / dpr);
+      octx.lineWidth = 6; octx.lineCap = "round"; octx.lineJoin = "round"; octx.strokeStyle = "#000000";
+      for (const stroke of canvasStrokes) { if (!stroke.length) continue; octx.beginPath(); octx.moveTo(stroke[0].x, stroke[0].y); for (let i = 1; i < stroke.length; i++) octx.lineTo(stroke[i].x, stroke[i].y); octx.stroke(); }
+      let detected = "";
+      try { const worker = await ensureOcrWorker(); if (worker) { const res = await worker.recognize(off); detected = (res?.data?.text || "").replace(/[^a-zA-Z'\s-]/g, "").trim(); } } catch (e) {}
+      state.recognizing = false; state.recognizedText = detected || "(無法辨識)"; state.typed = detected; submitAnswer(null);
+    }
+    function submitAnswer(e) {
+      if (e) e.preventDefault(); if (state.submitted) return;
+      const qWord = state.questions[state.qIndex], ok = checkAnswerMatch(state.typed, qWord.en);
+      state.submitted = true; state.isCorrect = ok;
+      if (!ok && !state.wrongWords.some((w) => w.id === qWord.id)) state.wrongWords.push(qWord);
+      render(); speak(qWord.en);
+    }
+    function nextQuestion() {
+      if (state.qIndex + 1 < state.questions.length) {
+        state.qIndex += 1; state.typed = ""; state.recognizedText = ""; state.submitted = false; state.isCorrect = false; state.showHint = false;
+        render(); afterQuizRender();
+      } else if (state.wrongWords.length > 0) {
+        state.view = "wrong_review"; render(); window.scrollTo({ top: 0, behavior: "smooth" });
+      } else {
+        if (!progress.passedPages.includes(state.page)) { progress.passedPages.push(state.page); saveProgress(); }
+        state.view = "pass"; render(); window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+    }
+    function renderSlotsHtml(targetEn, currentTyped) {
+      const chars = Array.from(String(targetEn).replace(/\(UK\)|\(US\)/gi, "").trim()), typedChars = Array.from(currentTyped);
+      let tIdx = 0;
+      return chars.map((ch) => {
+        if (ch === " ") { if (typedChars[tIdx] === " ") tIdx++; return `<span class="slot space-slot"></span>`; }
+        const userChar = typedChars[tIdx] || ""; if (typedChars.length > tIdx) tIdx++;
+        if (!/[a-zA-Z]/.test(ch)) return `<span class="slot symbol-slot">${esc(userChar || ch)}</span>`;
+        return `<span class="slot ${userChar ? "filled" : ""}">${esc(userChar)}</span>`;
+      }).join("");
+    }
+    function render() {
+      applyReviewFontSizes();
+      const app = document.getElementById("app");
+      if (!app) return;
+      if (state.view === "map") app.innerHTML = renderMap();
+      else if (state.view === "review") app.innerHTML = renderReview();
+      else if (state.view === "quiz") app.innerHTML = renderQuiz();
+      else if (state.view === "wrong_review") app.innerHTML = renderWrongReview();
+      else if (state.view === "pass") app.innerHTML = renderPass();
+    }
+    function renderMap() {
+      const levels = getLevels(), clearedCount = progress.passedPages.filter((p) => levels.some((l) => l.page === p)).length;
+      const nextLv = levels.find((l) => !progress.passedPages.includes(l.page)) || levels[0];
+      const pattern = ["pos-left", "pos-center", "pos-right", "pos-center"], icons = ["🌸", "🦄", "🍓", "🎀", "🍭", "🌈", "⭐", "🧁"], sceneries = ["🌷", "☁️", "🦋", "🍄", "✨", "🏰"];
+      const rowHeight = 104, totalH = levels.length * rowHeight + 40;
+      const getX = (idx) => pattern[idx % pattern.length] === "pos-left" ? 230 : pattern[idx % pattern.length] === "pos-right" ? 570 : 400;
+      let pathD = "";
+      levels.forEach((_, idx) => {
+        const x = getX(idx), y = idx * rowHeight + 48;
+        if (idx === 0) pathD += `M ${x} ${y}`;
+        else { const px = getX(idx - 1), py = (idx - 1) * rowHeight + 48, my = (py + y) / 2; pathD += ` C ${px} ${my}, ${x} ${my}, ${x} ${y}`; }
+      });
+      return `
+        <section class="card map-hero">
+          <div><h1>🎀 夢幻單字闖關地圖（共 ${levels.length} 關）</h1><p>沿著彎彎曲曲的彩虹小路點選關卡 → <strong>先複習全部單字</strong> → <strong>打字或手寫拼英文</strong> → <strong>錯題反覆重測到全對！</strong></p></div>
+          <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+            <div class="star-badge">⭐ 已收集星星：${clearedCount} / ${levels.length}</div>
+            ${nextLv ? `<button class="btn-pink btn-sm" onclick="openReview(${nextLv.page})">出發去第 ${nextLv.page} 頁 →</button>` : ""}
+          </div>
+        </section>
+        <section class="road-map-wrapper">
+          <svg class="road-svg" viewBox="0 0 800 ${totalH}" preserveAspectRatio="none">
+            <path d="${pathD}" fill="none" stroke="#ffffff" stroke-width="44" stroke-linecap="round" />
+            <path d="${pathD}" fill="none" stroke="#ffd1e6" stroke-width="34" stroke-linecap="round" />
+            <path d="${pathD}" fill="none" stroke="#ffffff" stroke-width="4" stroke-dasharray="14 14" stroke-linecap="round" />
+          </svg>
+          <div class="road-nodes-list">
+            ${levels.map((lv, idx) => {
+              const posCls = pattern[idx % pattern.length], done = progress.passedPages.includes(lv.page), isNext = nextLv && nextLv.page === lv.page;
+              return `<div class="road-row ${posCls}"><span class="scenery-deco" style="${posCls === "pos-left" ? "right:12%;" : "left:12%;"}">${sceneries[idx % sceneries.length]}</span>
+                <div class="road-station ${done ? "cleared" : ""} ${isNext ? "next-target" : ""}" onclick="openReview(${lv.page})">
+                  ${isNext ? `<div class="avatar-pin">👧🏻 目前在這裡！</div>` : ""}
+                  <div class="station-circle"><span style="font-size:0.72rem;">PAGE</span><span>${lv.page}</span></div>
+                  <div class="station-info"><div class="station-title">${icons[idx % icons.length]} 第 ${lv.page} 頁・${esc(lv.title)}</div><div class="station-meta">共 ${lv.words.length} 題 ・ ${done ? "✅ 已全對過關" : "點擊開始闖關"}</div></div>
+                </div></div>`;
+            }).join("")}
+          </div>
+        </section>`;
+    }
+    function renderReview() {
+      const words = getWordsByPage(state.page), lv = getLevels().find((x) => x.page === state.page);
+      const scaleOptions = [85, 100, 120, 140];
+      return `
+        <section class="card stage-top">
+          <div>
+            <span class="step-pill">🌸 步驟 1：先複習第 ${state.page} 頁全部內容（共 ${words.length} 個）</span>
+            <h2 style="margin:4px 0;">第 ${state.page} 頁：${esc(lv ? lv.title : "")}</h2>
+            <div style="color:var(--muted); font-weight:600;">先看過中文與英文拼法、按「🔊 聽發音」，準備好就開始測驗！</div>
+          </div>
+          <button class="btn-pink" onclick="startQuiz(${state.page})">複習好了，開始考全部 ${words.length} 題 →</button>
+        </section>
+
+        <section class="font-control-bar">
+          <div class="font-size-group">
+            <span class="font-size-label">🔎 單字大小調整（目前 ${state.reviewScale}%）：</span>
+            <button type="button" class="btn-soft btn-sm" onclick="setReviewFontScale(state.reviewScale - 10)">A- 縮小</button>
+            <button type="button" class="btn-soft btn-sm" onclick="setReviewFontScale(state.reviewScale + 10)">A+ 放大</button>
+          </div>
+          <div class="font-size-group">
+            ${scaleOptions.map((sc) => `
+              <button type="button" class="${state.reviewScale === sc ? "btn-purple" : "btn-soft"} btn-sm" onclick="setReviewFontScale(${sc})">${sc}%</button>
+            `).join("")}
+          </div>
+        </section>
+
+        <section class="review-grid">
+          ${words.map((w) => `
+            <div class="vocab-card">
+              <div class="vocab-center-block">
+                <div class="vocab-en">${esc(w.en)}</div>
+                <div class="vocab-zh">${esc(w.zh)}</div>
+              </div>
+              <button class="btn-soft btn-sm" onclick="speak('${escJs(w.en)}')">🔊 聽發音</button>
+            </div>
+          `).join("")}
+        </section>
+
+        <div style="text-align:center;">
+          <button class="btn-pink" onclick="startQuiz(${state.page})">開始考第 ${state.page} 頁全部 ${words.length} 題 →</button>
+        </div>
+      `;
+    }
+    function renderQuiz() {
+      const total = state.questions.length, word = state.questions[state.qIndex], pct = Math.round(((state.qIndex + (state.submitted ? 1 : 0)) / total) * 100);
+      const rows = [["Q","W","E","R","T","Y","U","I","O","P"],["A","S","D","F","G","H","J","K","L"],["Z","X","C","V","B","N","M","BACK"]];
+      return `<section class="card quiz-center"><div class="stage-top"><button class="btn-soft btn-sm" onclick="openReview(${state.page})">← 回單字複習</button><div style="font-weight:800; color:var(--muted);">${state.roundNumber > 1 ? `🍭 錯題特訓第 ${state.roundNumber - 1} 輪` : `🎀 第 ${state.page} 頁測驗`}・第 ${state.qIndex + 1} / ${total} 題</div><button class="btn-soft btn-sm" onclick="state.showHint = !state.showHint; render(); afterQuizRender();">${state.showHint ? "🙈 隱藏提示" : "💡 小提示"}</button></div>
+        <div class="progress-track"><div class="progress-bar" style="width:${pct}%"></div></div>
+        <div class="zh-prompt-box"><div style="font-size:0.88rem; color:var(--purple); font-weight:800;">請看中文，拼出英文單字！</div><div class="zh-prompt">${esc(word.zh)}</div><div style="display:flex; justify-content:center; gap:8px; flex-wrap:wrap;"><button type="button" class="btn-purple btn-sm" onclick="speak('${escJs(word.en)}')">🔊 聽發音</button></div>${state.showHint ? `<div style="font-size:0.92rem; color:var(--pink-dark); font-weight:800; margin-top:8px;">提示：開頭是「${esc(word.en.trim().charAt(0).toUpperCase())}」</div>` : ""}</div>
+        <div class="mode-switch"><button type="button" class="mode-tab ${state.inputMode === "type" ? "active" : ""}" onclick="switchInputMode('type')">⌨️ 打字作答</button><button type="button" class="mode-tab ${state.inputMode === "write" ? "active" : ""}" onclick="switchInputMode('write')">✍️ 手寫作答</button></div>
+        ${state.inputMode === "type" ? `<div id="slots-container" class="letter-slots">${renderSlotsHtml(word.en, state.typed)}</div><form onsubmit="submitAnswer(event)" style="display:flex; flex-direction:column; align-items:center; gap:12px;"><input id="answer-input" class="type-input" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="在這裡輸入英文單字..." value="${esc(state.typed)}" ${state.submitted ? "disabled" : ""} oninput="handleInputChange(this.value)" />${!state.submitted ? `<button type="submit" class="btn-pink">送出答案 ✨</button>` : ""}</form>${!state.submitted ? `<div class="keypad">${rows.map((r) => `<div class="key-row">${r.map((k) => k === "BACK" ? `<button type="button" class="key-btn wide" onclick="pressKey('BACK')">⌫ 退格</button>` : `<button type="button" class="key-btn" onclick="pressKey('${k.toLowerCase()}')">${k}</button>`).join("")}</div>`).join("")}<div class="key-row"><button type="button" class="key-btn wide" style="max-width:160px;" onclick="pressKey('SPACE')">空白鍵</button></div></div>` : ""}` : `<div class="handwrite-wrap"><div class="canvas-box"><canvas id="write-canvas"></canvas></div><div id="ocr-status" class="ocr-status">${state.submitted ? `手寫辨識結果：<strong>${esc(state.recognizedText)}</strong>` : "請用手指、觸控筆或滑鼠在格子裡寫出英文單字 ✍️"}</div>${!state.submitted ? `<div style="display:flex; gap:10px; flex-wrap:wrap; justify-content:center;"><button type="button" class="btn-soft btn-sm" onclick="clearCanvas()">🧹 清除重寫</button><button type="button" class="btn-pink" onclick="recognizeAndSubmitWriting()">辨認手寫並送出 ✨</button></div>` : ""}</div>`}
+        <div class="feedback-card ${state.submitted ? "show " + (state.isCorrect ? "ok" : "err") : ""}">${state.submitted ? `<div style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap;"><div><div style="font-size:1.12rem; font-weight:800;">${state.isCorrect ? "🎉 答對了！拼得超棒！" : "🌷 差一點點！這題會加入錯題重測喔："}</div><div style="margin-top:4px; font-size:1.05rem;">正確英文：<strong>${esc(word.en)}</strong>（${esc(word.zh)}）${state.inputMode === "write" ? `<div style="font-size:0.88rem; opacity:0.85;">辨識到你寫的是：${esc(state.recognizedText)}</div>` : ""}</div></div><div style="display:flex; gap:8px;"><button type="button" class="btn-soft btn-sm" onclick="speak('${escJs(word.en)}')">🔊 再聽一次</button><button type="button" class="${state.isCorrect ? "btn-mint" : "btn-purple"} btn-sm" onclick="nextQuestion()">${state.qIndex + 1 < total ? "下一題 →" : "看本輪結果 →"}</button></div></div>` : ""}</div></section>`;
+    }
+    function renderWrongReview() {
+      return `<section class="card"><span class="step-pill" style="background:var(--warning-bg); color:#b45309; border-color:#fcd34d;">🍓 錯題特訓循環・直到全對才過關</span><h2 style="margin:6px 0;">這輪還有 ${state.wrongWords.length} 個單字答錯，先複習再重做一次！</h2><p style="color:var(--muted); font-weight:600;">把下面錯的單字拼法看熟、按「🔊 聽發音」，接著按「開始重做錯題」。如果重做時還有錯，會繼續針對錯題重做，直到全部答對才算通過！</p>${state.wrongWords.map((w) => `<div class="wrong-box"><div><div style="font-size:1rem; font-weight:700;">${esc(w.zh)}</div><div style="font-size:1.3rem; font-weight:800; color:var(--danger);">${esc(w.en)}</div></div><button class="btn-soft btn-sm" onclick="speak('${escJs(w.en)}')">🔊 聽發音</button></div>`).join("")}<button class="btn-pink" style="margin-top:12px;" onclick="startQuiz(state.page, state.wrongWords, state.roundNumber + 1)">開始重做這 ${state.wrongWords.length} 個錯題 →</button></section>`;
+    }
+    function renderPass() {
+      const levels = getLevels(), idx = levels.findIndex((l) => l.page === state.page), nextLv = idx >= 0 && idx + 1 < levels.length ? levels[idx + 1] : null;
+      return `<section class="card" style="text-align:center; padding:34px 18px; background:linear-gradient(135deg, #fff5fa 0%, #f0fff7 100%);"><div style="font-size:2.6rem;">👑⭐🎉</div><h2 style="margin:8px 0; color:#15803d;">太厲害了！第 ${state.page} 頁全對通過！</h2><p style="color:var(--muted); font-weight:600; margin:0 0 22px;">這一頁的所有單字都完全答對囉，星星已點亮！</p><div style="display:flex; justify-content:center; gap:12px; flex-wrap:wrap;">${nextLv ? `<button class="btn-pink" onclick="openReview(${nextLv.page})">沿著地圖前往下一關：第 ${nextLv.page} 頁 →</button>` : ""}<button class="btn-soft" onclick="goMap()">🗺️ 回闖關地圖看進度</button></div></section>`;
+    }
+    function esc(s) { return String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+    function escJs(s) { return String(s ?? "").replace(/\\/g, "\\\\").replace(/'/g, "\\'").replace(/\n/g, " "); }
+    state.reviewScale = progress.reviewScale || 100;
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", render);
+    } else {
+      render();
+    }
+  </script>
+</body>
+</html>
